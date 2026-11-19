@@ -37,14 +37,12 @@
                             </select>
                         </div>
                         <div class="col-md-3">
-                            <label for="model-edit-windowStart" class="form-label">Window Start</label>
-                            <input type="text" class="form-control" id="model-edit-windowStart" name="windowStart"
-                                   pattern="\d{5,6}" placeholder="HHmmss" />
+                            <label for="model-edit-windowStart-hour" class="form-label">Window Start</label>
+                            <div data-window-time-slot="windowStart"></div>
                         </div>
                         <div class="col-md-3">
-                            <label for="model-edit-windowEnd" class="form-label">Window End</label>
-                            <input type="text" class="form-control" id="model-edit-windowEnd" name="windowEnd"
-                                   pattern="\d{5,6}" placeholder="HHmmss" />
+                            <label for="model-edit-windowEnd-hour" class="form-label">Window End</label>
+                            <div data-window-time-slot="windowEnd"></div>
                         </div>
                         <div class="col-md-3">
                             <label for="model-edit-trainingStart" class="form-label">Training Start</label>
@@ -373,6 +371,12 @@
                     const modelEditError = document.getElementById('model-edit-error');
                     const modelEditSave = document.getElementById('model-edit-save');
 
+                    // The model's Window Start and End pickers. Their hidden inputs are named, so the model save reads them.
+                    for (const slot of modelEditForm.querySelectorAll('[data-window-time-slot]')) {
+                        const name = slot.dataset.windowTimeSlot;
+                        slot.replaceWith(Defaults.buildTimeWindowInputs([{ id: `model-edit-${name}`, name }])[0]);
+                    }
+
                     const featureLocationBase = @Json.Serialize(Configuration["featureLocation"]);
                     const outputLocation = @Json.Serialize(Configuration["outputLocation"]);
 
@@ -393,6 +397,7 @@
                             if (el.type === 'checkbox') el.checked = !!data?.[el.name];
                             else el.value = data?.[el.name] ?? '';
                         }
+                        for (const picker of modelEditForm.querySelectorAll('[data-window-time]')) picker.windowTimeSync();
                         document.getElementById('model-edit-title').textContent = data ? `Edit Model: ${data.modelName}` : 'New Model';
                         const editFeatures = document.getElementById('model-edit-features');
                         editFeatures.disabled = !data;
@@ -688,7 +693,18 @@
 
                             const windowParams = pick(WINDOW_CONTEXT_KEYS);
                             if (showWindow && windowParams.length)
-                                paramsCell.appendChild(buildContextSection('Window', 'window-section', buildParamGroup(featureId, windowParams, existingParams, true)));
+                            {
+                                const windowFields = windowParams.map(typeParam => ({
+                                    id: `feature-param-${featureId}-${typeParam.id}`,
+                                    label: typeParam.parameterKey.charAt(0).toUpperCase() + typeParam.parameterKey.slice(1),
+                                    value: existingParams.find(p => p.featureTypeParamId === typeParam.id)?.paramValue ?? '',
+                                    dataset: { modelFeatureId: featureId, featureTypeParamId: typeParam.id }
+                                }));
+                                const windowGroup = document.createElement('div');
+                                windowGroup.className = 'd-flex flex-wrap gap-2';
+                                windowGroup.append(...Defaults.buildTimeWindowInputs(windowFields, { size: 'input-group-sm', className: 'context-param-input' }));
+                                paramsCell.appendChild(buildContextSection('Window', 'window-section', windowGroup));
+                            }
                         }).catch(err => {
                             if (paramsCell.dataset.contextToken !== token) return;
                             const error = document.createElement('div');
