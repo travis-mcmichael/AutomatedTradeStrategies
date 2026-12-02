@@ -119,19 +119,37 @@ public static class FeatureComputations
                     Computations.ATR(contextBars, p["short"]),
                     Computations.ATR(contextBars, p["long"]));
             case "AvgBodyRatio":
-                return Computations.AverageBodyRatio(contextBars, p["lookback"], ctx.ATR);
+                //return Computations.AverageBodyRatio(contextBars, p["lookback"], ctx.ATR);
+                return Computations.Average(
+                    contextBars,
+                    p["lookback"],
+                    x => Operations.SafeDiv(Computations.BodySize(x, ctx.ATR), Computations.Range(x, ctx.ATR)));
             case "AvgHighMove":
-                return Operations.SafeDiv(Computations.AverageHighMove(contextBars, p["lookback"]), ctx.ATR);
+                return Operations.SafeDiv(
+                    Computations.Average(contextBars, p["lookback"], x => x.High - x.Open),
+                    ctx.ATR);
             case "AvgLowMove":
-                return Operations.SafeDiv(Computations.AverageLowMove(contextBars, p["lookback"]), ctx.ATR);
+                return Operations.SafeDiv(
+                    Computations.Average(contextBars, p["lookback"], x => x.Open - x.Low),
+                    ctx.ATR);
             case "AvgMove":
-                return Computations.AverageMove(contextBars, p["lookback"]);
+                return Operations.SafeDiv(
+                    Computations.Average(contextBars, p["lookback"], x => x.Open - x.Close),
+                    ctx.ATR);
             case "AvgDownMove":
-                return Computations.AverageMove([.. contextBars.Where(x => x.Close < x.Open)], p["lookback"]);
+                return Operations.SafeDiv(
+                    Computations.Average([.. contextBars.Where(x => x.Close < x.Open)], p["lookback"], x => x.Open - x.Close),
+                    ctx.ATR);
             case "AvgUpMove":
-                return Computations.AverageMove([.. contextBars.Where(x => x.Close > x.Open)], p["lookback"]);
+                return Operations.SafeDiv(
+                    Computations.Average([.. contextBars.Where(x => x.Close > x.Open)], p["lookback"], x => x.Close - x.Open),
+                    ctx.ATR);
             case "AvgRange":
-                return Computations.AverageRange(contextBars, p["lookback"]);
+                return Operations.SafeDiv(
+                    Computations.Average(contextBars, p["lookback"], x => Computations.Range(x, ctx.ATR)),
+                    ctx.ATR);
+            case "AvgVolume":
+                return Computations.Average(contextBars, p["lookback"], x => x.Volume);
             case "BodyRatio":
                 return Operations.SafeDiv(
                     Computations.BodySize(aggregatedContext, ctx.ATR),
@@ -236,6 +254,10 @@ public static class FeatureComputations
                 return Operations.SafeDiv(
                     Computations.Momentum(contextBars, p["short"]),
                     Computations.Momentum(contextBars, p["long"]));
+            case "MaxHighMove":
+                return Operations.SafeDiv(contextBars.Max(x => x.High - x.Open), ctx.ATR);
+            case "MaxLowMove":
+                return Operations.SafeDiv(contextBars.Max(x => x.Open - x.Low), ctx.ATR);
             case "Month":
                 return sessionDate.Month;
             case "MovementTrendEfficiency":
@@ -273,7 +295,7 @@ public static class FeatureComputations
             case "RangeAvgRangeRatio":
                 return Operations.SafeDiv(
                     contextBars[last].High - contextBars[last].Low,
-                    Computations.AverageRange(contextBars, p["lookback"]));
+                    Computations.Average(contextBars, p["lookback"], x => Computations.Range(x, ctx.ATR)));
             case "RangeRatio":
                 var l = contextBars.Skip(contextBars.Count - p["long"]).ToList();
                 return Operations.SafeDiv(
@@ -293,6 +315,8 @@ public static class FeatureComputations
                 return Operations.SafeDiv(
                     Computations.SMA(contextBars, p["short"], x => x.Close),
                     Computations.SMA(contextBars, p["long"], x => x.Close));
+            case "StdDevHighMove":
+                return Computations.StandardDeviation(contextBars, p["lookback"], x => x.Close - x.Open);
             case "UpCount":
                 return contextBars.Count(x => x.Close > x.Open);
             case "UpDownVolumeRatio":

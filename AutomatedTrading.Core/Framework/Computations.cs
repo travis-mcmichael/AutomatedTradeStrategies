@@ -57,7 +57,7 @@ public class Computations
         return Math.Max(highLow, Math.Max(highClose, lowClose));
     }
 
-    public static double AverageBodyRatio(List<BarData> bars, int lookback, double atr)
+    public static double Average(List<BarData> bars, int lookback, Func<BarData, double> selector)
     {
         if (bars.Count < lookback)
             return double.NaN;
@@ -65,70 +65,9 @@ public class Computations
         double sum = 0;
         for (var i = bars.Count - lookback; i < bars.Count; i++)
         {
-            sum += Operations.SafeDiv(
-                BodySize(bars[i], atr),
-                Range(bars[i], atr));
+            sum += selector(bars[i]);
         }
-
         return Operations.SafeDiv(sum, lookback);
-    }
-
-    public static double AverageHighMove(List<BarData> bars, int lookback)
-    {
-        if (bars.Count < lookback) return double.NaN;
-        double sum = 0;
-
-        for (var i = bars.Count - lookback; i < bars.Count; i++)
-        {
-            sum += bars[i].High - bars[i].Open;
-        }
-
-        return Operations.SafeDiv(sum, lookback);
-
-    }
-
-    public static double AverageLowMove(List<BarData> bars, int lookback)
-    {
-        if (bars.Count < lookback) return double.NaN;
-        double sum = 0;
-
-        for (var i = bars.Count - lookback; i < bars.Count; i++)
-        {
-            sum += bars[i].Low - bars[i].Open;
-        }
-
-        return Operations.SafeDiv(sum, lookback);
-
-    }
-
-    public static double AverageMove(List<BarData> bars, int lookback)
-    {
-        if (bars.Count < lookback) return double.NaN;
-
-        double sum = 0;
-        for (var i = bars.Count - lookback; i < bars.Count; i++)
-        {
-            sum += bars[i].Close - bars[i].Open;
-        }
-
-        return Operations.SafeDiv(sum, lookback);
-    }
-
-    /// <summary>
-    /// Average of (high - low) over the last <paramref name="lookback"/> bars.
-    /// Unlike <see cref="ATR"/> it ignores gaps from the previous close. Returns NaN when there aren't enough bars.
-    /// </summary>
-    public static double AverageRange(List<BarData> bars, int lookback)
-    {
-        if (bars.Count < lookback)
-            return double.NaN;
-
-        double sum = 0;
-        for (var i = bars.Count - lookback; i < bars.Count; i++)
-        {
-            sum += bars[i].High - bars[i].Low;
-        }
-        return sum / lookback;
     }
 
     /// <summary>
